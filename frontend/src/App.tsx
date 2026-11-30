@@ -87,6 +87,7 @@ export default function App() {
         <Route path="branches" element={<BranchesPage />} />
         <Route path="cars" element={<CarsPage />} />
         <Route path="vehicle-requests" element={<VehicleRequestsPage />} />
+        <Route path="referrals" element={<ReferralsPage />} />
         <Route path="mtd-tally" element={<MtdTallyPage />} />
       </Route>
 
