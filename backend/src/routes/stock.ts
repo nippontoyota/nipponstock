@@ -189,7 +189,7 @@ router.post('/import', requireAdmin, upload.single('file'), async (req: AuthRequ
       normalised[key] = typeof v === 'string' ? v.trim() : v;
     }
     normalised.hiddenFromHeatmap = boolFromCell(normalised.hiddenFromHeatmap);
-    if (typeof normalised.visibility === 'string') normalised.visibility = normalised.visibility.toUpperCase() || undefined;
+    if (typeof normalised.visibility === 'string') normalised.visibility = normalised.visibility.toUpperCase().replace(/^COC$/, 'COK') || undefined;
 
     const parsed = RowSchema.safeParse(normalised);
     if (!parsed.success) {
@@ -254,7 +254,7 @@ router.post('/import-masked', requireAdmin, upload.single('file'), async (req: A
     if (normalised.model && typeof normalised.model === 'string') {
       normalised.model = normalised.model.toUpperCase();
     }
-    if (typeof normalised.visibility === 'string') normalised.visibility = normalised.visibility.toUpperCase() || undefined;
+    if (typeof normalised.visibility === 'string') normalised.visibility = normalised.visibility.toUpperCase().replace(/^COC$/, 'COK') || undefined;
 
     const parsed = RowSchema.safeParse(normalised);
     if (!parsed.success) {
