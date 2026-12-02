@@ -333,7 +333,6 @@ export default function ClusterManagerPage() {
       // Second sheet: the cluster's stock (all non-delivered vehicles with this cluster's Visibility)
       const { data: stock } = await api.get<ClusterStockRow[]>('/cluster-manager/cluster-stock');
       const stockRows = stock.map((v) => ({
-        'Chassis No':         v.chassisNumber,
         'Chassis Year':       v.chassisYear,
         'Model':              v.model,
         'Suffix':             v.suffix,
@@ -348,7 +347,7 @@ export default function ClusterManagerPage() {
         'Customer':           v.blockings[0]?.customerName ?? '',
       }));
       const wsStock = XLSX.utils.json_to_sheet(stockRows);
-      wsStock['!cols'] = Object.keys(stockRows[0] ?? { 'Chassis No': 0 }).map((k) => ({
+      wsStock['!cols'] = Object.keys(stockRows[0] ?? { 'Model': 0 }).map((k) => ({
         wch: Math.max(k.length, ...stockRows.map((r) => String(r[k as keyof typeof r] ?? '').length)) + 2,
       }));
       XLSX.utils.book_append_sheet(wb, wsStock, `Cluster ${cluster} Stock`);
