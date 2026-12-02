@@ -25,10 +25,11 @@ function levelFor(open: number): 'green' | 'yellow' | 'red' {
   return open >= 5 ? 'green' : open >= 3 ? 'yellow' : 'red';
 }
 
-export async function getHeatmap(year?: number): Promise<HeatmapCell[]> {
+export async function getHeatmap(year?: number, scope: { visibility?: string } = {}): Promise<HeatmapCell[]> {
   const where: Record<string, unknown> = {
     status: { not: 'DELIVERED' },
     hiddenFromHeatmap: false,
+    ...scope,
   };
   if (year) where.chassisYear = year;
 

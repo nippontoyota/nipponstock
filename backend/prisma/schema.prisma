@@ -167,6 +167,7 @@ model Vehicle {
   assignmentDate    DateTime?
   yardOut           DateTime?
   remarks           String?
+  visibility        String?   // cluster: COK | TVM | TCR | KTM - SM/TL only see/block their own cluster
 
   physicalStockBranch   Branch? @relation("PhysicalStockBranch", fields: [physicalStockBranchId], references: [id])
   physicalStockBranchId String?

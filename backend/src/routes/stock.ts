@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import { getHeatmap } from '../services/heatmap';
+import { visibilityFilter, VISIBILITY_VALUES } from '../lib/clusters';
 
 const router = Router();
 
@@ -72,7 +73,8 @@ router.use(authenticate);
 router.get('/heatmap', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const year = req.query.year ? parseInt(req.query.year as string) : undefined;
-    const data = await getHeatmap(year);
+    const scope = await visibilityFilter(req.user!.role, req.user!.branchId);
+    const data = await getHeatmap(year, scope);
     res.json(data);
   } catch (err) { next(err); }
 });
@@ -94,7 +96,7 @@ router.get('/years', async (_req: AuthRequest, res: Response, next: NextFunction
 router.get('/open', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { model, suffix, colour, year } = req.query as Record<string, string>;
-    const where: Record<string, unknown> = { status: 'OPEN', hiddenFromHeatmap: false };
+    const where: Record<string, unknown> = { status: 'OPEN', hiddenFromHeatmap: false, ...(await visibilityFilter(req.user!.role, req.user!.branchId)) };
     if (model) where.model = model;
     if (suffix) where.suffix = suffix;
     if (colour) where.colour = colour;
@@ -169,6 +171,7 @@ router.post('/import', requireAdmin, upload.single('file'), async (req: AuthRequ
     hiddenFromHeatmap: z.boolean().optional(),
     stockStatus: z.enum(['BND', 'MDDP', 'CTDMS']).optional(),
     assignmentDate: z.coerce.date().optional(),
+    visibility: z.enum(VISIBILITY_VALUES).optional(),
   });
 
   let success = 0;
@@ -186,6 +189,7 @@ router.post('/import', requireAdmin, upload.single('file'), async (req: AuthRequ
       normalised[key] = typeof v === 'string' ? v.trim() : v;
     }
     normalised.hiddenFromHeatmap = boolFromCell(normalised.hiddenFromHeatmap);
+    if (typeof normalised.visibility === 'string') normalised.visibility = normalised.visibility.toUpperCase() || undefined;
 
     const parsed = RowSchema.safeParse(normalised);
     if (!parsed.success) {
@@ -235,6 +239,7 @@ router.post('/import-masked', requireAdmin, upload.single('file'), async (req: A
     stockyardLocation: z.string().default(''),
     dateOfArrival: z.coerce.date(),
     stockStatus: z.enum(['BND', 'MDDP', 'CTDMS']).optional(),
+    visibility: z.enum(VISIBILITY_VALUES).optional(),
   });
 
   let success = 0, created = 0, updated = 0;
@@ -249,6 +254,7 @@ router.post('/import-masked', requireAdmin, upload.single('file'), async (req: A
     if (normalised.model && typeof normalised.model === 'string') {
       normalised.model = normalised.model.toUpperCase();
     }
+    if (typeof normalised.visibility === 'string') normalised.visibility = normalised.visibility.toUpperCase() || undefined;
 
     const parsed = RowSchema.safeParse(normalised);
     if (!parsed.success) {
@@ -289,6 +295,7 @@ const ManualVehicleSchema = z.object({
   physicalStockBranchId: z.string().uuid().optional().nullable(),
   stockyardLocation: z.string().optional().default(''),
   dateOfArrival: z.coerce.date().optional(),
+  visibility: z.enum(VISIBILITY_VALUES).optional().nullable(),
 });
 
 router.post('/manual', requireAdmin, async (req: AuthRequest, res: Response) => {
@@ -338,6 +345,7 @@ router.get('/export', requireAdmin, async (_req: AuthRequest, res: Response) => 
     expiryAt: v.blockings[0]?.expiryAt?.toISOString() ?? '',
     hidden: v.hiddenFromHeatmap,
     remarks: v.remarks ?? '',
+    visibility: v.visibility ?? '',
   }));
 
   const wb = XLSX.utils.book_new();
@@ -656,6 +664,22 @@ router.post('/ctdms-fem', requireAdmin, upload.single('file'), async (_req: Auth
   }
 
   res.json({ total: rows.length, successful, failed, details });
+});
+
+// Set a vehicle's cluster visibility - admin only (null clears it)
+router.patch('/:id/visibility', requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const parsed = z.object({ visibility: z.enum(VISIBILITY_VALUES).nullable() }).safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: 'Visibility must be COK, TVM, TCR, KTM or empty' }); return; }
+    const updated = await prisma.vehicle.update({
+      where: { id: req.params.id },
+      data: { visibility: parsed.data.visibility },
+      select: { id: true, visibility: true },
+    });
+    res.json(updated);
+  } catch {
+    res.status(500).json({ error: 'Failed to save visibility' });
+  }
 });
 
 // Save admin remarks for a vehicle — admin only

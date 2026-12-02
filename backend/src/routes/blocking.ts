@@ -4,6 +4,7 @@ import prisma from '../lib/prisma';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import { getBlockingDays } from '../services/modelDuration';
 import { logAudit } from '../services/audit';
+import { visibilityFilter } from '../lib/clusters';
 import { emitHeatmapUpdate, emitBlockingUpdate } from '../services/events';
 
 const router = Router();
@@ -86,6 +87,8 @@ router.post('/soft', async (req: AuthRequest, res: Response) => {
 
   if (!branchId) { res.status(403).json({ error: 'No branch assigned to your account — contact admin' }); return; }
 
+  const scope = await visibilityFilter(req.user!.role, branchId);
+
   // Atomic: find an OPEN vehicle and soft-block it in a single transaction
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -95,6 +98,7 @@ router.post('/soft', async (req: AuthRequest, res: Response) => {
         where: {
           status: 'OPEN',
           hiddenFromHeatmap: false,
+          ...scope,
           ...(chassisYear ? { chassisYear } : {}),
         },
         select: { id: true, model: true, suffix: true, colour: true, stockStatus: true, chassisYear: true, assignmentDate: true, chassisNumber: true },
@@ -163,9 +167,10 @@ router.post('/soft', async (req: AuthRequest, res: Response) => {
 });
 
 // GET /blocking/offer-vehicles — OPEN vehicles for offers page (frontend does incentive lookup)
-router.get('/offer-vehicles', async (_req: AuthRequest, res: Response) => {
+router.get('/offer-vehicles', async (req: AuthRequest, res: Response) => {
+  const scope = await visibilityFilter(req.user!.role, req.user!.branchId);
   const vehicles = await prisma.vehicle.findMany({
-    where: { status: 'OPEN', hiddenFromHeatmap: false },
+    where: { status: 'OPEN', hiddenFromHeatmap: false, ...scope },
     select: { model: true, suffix: true, colour: true, chassisNumber: true, assignmentDate: true, stockStatus: true, chassisYear: true },
     orderBy: { assignmentDate: 'asc' },
   });
@@ -184,10 +189,12 @@ router.post('/offer-soft', async (req: AuthRequest, res: Response) => {
   const branchId = req.user!.branchId;
   if (!branchId) { res.status(403).json({ error: 'No branch assigned' }); return; }
 
+  const scope = await visibilityFilter(req.user!.role, branchId);
+
   try {
     const result = await prisma.$transaction(async (tx) => {
       const candidates = await tx.vehicle.findMany({
-        where: { status: 'OPEN', hiddenFromHeatmap: false },
+        where: { status: 'OPEN', hiddenFromHeatmap: false, ...scope },
         select: { id: true, model: true, suffix: true, chassisNumber: true, assignmentDate: true, stockStatus: true },
         orderBy: { assignmentDate: 'asc' },
       });

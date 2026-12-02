@@ -8,6 +8,7 @@ interface Vehicle {
   stockStatus?: string | null;
   hiddenFromHeatmap: boolean;
   remarks?: string | null;
+  visibility?: string | null;
   blockings: { user: { fullName: string } }[];
 }
 
@@ -185,6 +186,14 @@ export default function StockAdminPage() {
     const a = document.createElement('a');
     a.href = url; a.download = 'stock_export.xlsx'; a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const saveVisibility = async (v: Vehicle, value: string) => {
+    try {
+      await api.patch(`/stock/${v.id}/visibility`, { visibility: value || null });
+      setVehicles((prev) => prev.map((x) => (x.id === v.id ? { ...x, visibility: value || null } : x)));
+      toast.success('Visibility saved');
+    } catch { toast.error('Failed to save visibility'); }
   };
 
   const saveRemarks = async (v: Vehicle, value: string) => {
@@ -435,7 +444,7 @@ export default function StockAdminPage() {
           <table className="w-full text-sm font-body">
             <thead className="bg-surface-container">
               <tr>
-                {['Chassis No.', 'Year', 'Model', 'Suffix', 'Colour', 'Stock Status', 'Yard Location', 'Live Location', 'Arrived', 'Status', 'Blocked By', '', 'Heatmap', 'Remarks'].map((h) => (
+                {['Chassis No.', 'Year', 'Model', 'Suffix', 'Colour', 'Stock Status', 'Yard Location', 'Live Location', 'Arrived', 'Status', 'Blocked By', '', 'Heatmap', 'Visibility', 'Remarks'].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-[10px] font-label font-black text-zinc-500 uppercase tracking-widest whitespace-nowrap">{h}</th>
                 ))}
               </tr>
@@ -443,7 +452,7 @@ export default function StockAdminPage() {
             <tbody>
               {vehicles.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-20 text-center">
+                  <td colSpan={15} className="py-20 text-center">
                     <span className="material-symbols-outlined text-4xl text-zinc-700 block mb-3">inventory_2</span>
                     <p className="text-on-surface-variant font-label text-xs uppercase tracking-widest">No stock found. Import a file or add a vehicle manually.</p>
                   </td>
@@ -489,6 +498,16 @@ export default function StockAdminPage() {
                       <span className="material-symbols-outlined text-sm">{v.hiddenFromHeatmap ? 'visibility_off' : 'visibility'}</span>
                       {v.hiddenFromHeatmap ? 'Hidden' : 'Visible'}
                     </button>
+                  </td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={v.visibility ?? ''}
+                      onChange={(e) => saveVisibility(v, e.target.value)}
+                      className="bg-surface-container rounded px-2 py-1 text-xs text-on-surface border border-transparent focus:border-primary/40 focus:outline-none"
+                    >
+                      <option value="">—</option>
+                      {['COK', 'TVM', 'TCR', 'KTM'].map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
                   </td>
                   <td className="px-4 py-3">
                     <input
