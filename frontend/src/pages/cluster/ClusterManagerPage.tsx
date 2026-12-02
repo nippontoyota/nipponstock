@@ -35,6 +35,19 @@ interface DashboardOverview {
   branchPerf: { display: string; target: number; mtdTally: number; fullPayment: number; blockings: number; vis: number; pct: number; gap: number }[];
 }
 
+interface ModelStockRow { model: string; ctdms: number; bnd: number; mddp: number; total: number; }
+interface StockOverview {
+  visibility: string | null;
+  kpi: { physical: number; mddp: number; total: number };
+  openByModel: ModelStockRow[];
+  blockingsByModel: ModelStockRow[];
+}
+interface ClusterStockRow {
+  chassisNumber: string; chassisYear: number; model: string; suffix: string; colour: string;
+  stockStatus: string | null; status: string; stockyardLocation: string; stockyardLiveLocation: string; dateOfArrival: string;
+  blockings: { branch: { name: string }; user: { fullName: string }; customerName: string | null }[];
+}
+
 interface StockRow    { branch: string; stockStatus: string;   count: number; }
 interface PayRow      { branch: string; paymentStatus: string; count: number; }
 interface AgeRow      { branch: string; ageBucket: string;     count: number; }
@@ -157,6 +170,53 @@ function KPI({ label, value, color, icon }: { label: string; value: number | und
   );
 }
 
+// ── Model-wise stock table (CTDMS / BND / MDDP / Total) ───────────────────────
+function ModelStockTable({ rows, empty }: { rows: ModelStockRow[]; empty: string }) {
+  const tot = rows.reduce(
+    (a, r) => ({ ctdms: a.ctdms + r.ctdms, bnd: a.bnd + r.bnd, mddp: a.mddp + r.mddp, total: a.total + r.total }),
+    { ctdms: 0, bnd: 0, mddp: 0, total: 0 },
+  );
+  return (
+    <div className="bg-surface-container-low rounded-xl overflow-auto">
+      <table className="w-full text-sm font-body">
+        <thead className="bg-surface-container">
+          <tr>
+            <th className={`${thCls} text-left`}>Model</th>
+            <th className={thCls}>CTDMS</th>
+            <th className={thCls}>BND</th>
+            <th className={thCls}>MDDP</th>
+            <th className={thTotCls}>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant text-sm">{empty}</td></tr>
+          ) : (
+            <>
+              {rows.map((r, i) => (
+                <tr key={r.model} style={{ borderBottom: '1px solid rgba(67,70,86,0.08)', background: i % 2 === 0 ? 'transparent' : 'rgba(67,70,86,0.03)' }}>
+                  <td className={tdBranchCls}>{r.model}</td>
+                  <td className={tdCls}>{cell(r.ctdms)}</td>
+                  <td className={tdCls}>{cell(r.bnd)}</td>
+                  <td className={tdCls}>{cell(r.mddp)}</td>
+                  <td className={`${tdCls} font-semibold text-primary`}>{r.total}</td>
+                </tr>
+              ))}
+              <tr className="bg-surface-container">
+                <td className={`${tdBranchCls} text-primary`}>Total</td>
+                <td className={tdTotCls}>{tot.ctdms}</td>
+                <td className={tdTotCls}>{tot.bnd}</td>
+                <td className={tdTotCls}>{tot.mddp}</td>
+                <td className={tdTotCls}>{tot.total}</td>
+              </tr>
+            </>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ── Section heading ───────────────────────────────────────────────────────────
 function SectionHead({ title, icon }: { title: string; icon: string }) {
   return (
@@ -194,6 +254,7 @@ export default function ClusterManagerPage() {
   const [stockAgeData, setStockAgeData]       = useState<StockAgeRow[]>([]);
   const [blockingStockAgeData, setBlockingStockAgeData] = useState<StockAgeRow[]>([]);
   const [heatmapCells, setHeatmapCells] = useState<HeatmapCell[]>([]);
+  const [stockOverview, setStockOverview] = useState<StockOverview | null>(null);
   const [loading, setLoading]       = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [showMarketShare, setShowMarketShare] = useState(false);
@@ -268,6 +329,29 @@ export default function ClusterManagerPage() {
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, `Cluster ${cluster} Blockings`);
+
+      // Second sheet: the cluster's stock (all non-delivered vehicles with this cluster's Visibility)
+      const { data: stock } = await api.get<ClusterStockRow[]>('/cluster-manager/cluster-stock');
+      const stockRows = stock.map((v) => ({
+        'Chassis No':         v.chassisNumber,
+        'Chassis Year':       v.chassisYear,
+        'Model':              v.model,
+        'Suffix':             v.suffix,
+        'Colour':             v.colour,
+        'Stock Status':       v.stockStatus ?? '',
+        'Vehicle Status':     v.status,
+        'Stockyard Location': v.stockyardLocation ?? '',
+        'Live Location':      v.stockyardLiveLocation ?? '',
+        'Arrived':            v.dateOfArrival ? new Date(v.dateOfArrival).toLocaleDateString('en-GB') : '',
+        'Blocked By Branch':  v.blockings[0]?.branch.name ?? '',
+        'Sales Manager':      v.blockings[0]?.user.fullName ?? '',
+        'Customer':           v.blockings[0]?.customerName ?? '',
+      }));
+      const wsStock = XLSX.utils.json_to_sheet(stockRows);
+      wsStock['!cols'] = Object.keys(stockRows[0] ?? { 'Chassis No': 0 }).map((k) => ({
+        wch: Math.max(k.length, ...stockRows.map((r) => String(r[k as keyof typeof r] ?? '').length)) + 2,
+      }));
+      XLSX.utils.book_append_sheet(wb, wsStock, `Cluster ${cluster} Stock`);
       XLSX.writeFile(wb, `cluster${cluster}_blockings_${new Date().toISOString().slice(0, 10)}.xlsx`);
     } catch {
       // silent — toast would need import
@@ -278,7 +362,7 @@ export default function ClusterManagerPage() {
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
-    const [ov, m, s, p, a, fs, fp, fst, fpa, sa, bsa, hm] = await Promise.all([
+    const [ov, m, s, p, a, fs, fp, fst, fpa, sa, bsa, hm, so] = await Promise.all([
       api.get('/cluster-manager/dashboard-overview'),
       api.get('/cluster-manager/summary'),
       api.get('/cluster-manager/branch-stock'),
@@ -291,6 +375,7 @@ export default function ClusterManagerPage() {
       api.get('/cluster-manager/stock-ageing'),
       api.get('/cluster-manager/blocking-stock-ageing'),
       api.get('/stock/heatmap'),
+      api.get('/cluster-manager/stock-overview'),
     ]);
     setOverview(ov.data);
     setMtd(m.data);
@@ -304,6 +389,7 @@ export default function ClusterManagerPage() {
     setStockAgeData(sa.data);
     setBlockingStockAgeData(bsa.data);
     setHeatmapCells(hm.data);
+    setStockOverview(so.data);
     setLoading(false);
   }, []);
 
@@ -393,6 +479,26 @@ export default function ClusterManagerPage() {
           </button>
         </div>
       </div>
+
+      {/* ── Stock Overview ──────────────────────────────────────────────────── */}
+      <section>
+        <SectionHead title="Cluster Stock" icon="inventory_2" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <KPI label="Physical Stock (CTDMS + BND)" value={stockOverview?.kpi.physical} color="#10B981" icon="warehouse" />
+          <KPI label="MDDP Stock"                   value={stockOverview?.kpi.mddp}     color="#F59E0B" icon="local_shipping" />
+          <KPI label="Total Stock"                  value={stockOverview?.kpi.total}    color="#3B82F6" icon="inventory_2" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+          <div>
+            <p className="font-label text-[10px] uppercase tracking-widest text-on-surface-variant mb-2">Model-wise Open Stock</p>
+            <ModelStockTable rows={stockOverview?.openByModel ?? []} empty="No open stock in this cluster" />
+          </div>
+          <div>
+            <p className="font-label text-[10px] uppercase tracking-widest text-on-surface-variant mb-2">Model-wise Blockings</p>
+            <ModelStockTable rows={stockOverview?.blockingsByModel ?? []} empty="No active blockings in this cluster" />
+          </div>
+        </div>
+      </section>
 
       {/* ── Current Business Status ─────────────────────────────────────────── */}
       <section>

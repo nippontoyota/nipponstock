@@ -500,6 +500,78 @@ router.get('/all-blockings', async (req: AuthRequest, res: Response) => {
   res.json(blockings);
 });
 
+// ── Cluster stock (vehicles whose Visibility = this cluster) ─────────────────
+// Cluster 1/2/3/4 = COK/TVM/TCR/KTM. "Stock" = every vehicle in the cluster that is not delivered
+// (open + blocked). Physical = CTDMS + BND, MDDP shown separately.
+const CLUSTER_VISIBILITY: Record<number, string> = { 1: 'COK', 2: 'TVM', 3: 'TCR', 4: 'KTM' };
+
+router.get('/stock-overview', async (req: AuthRequest, res: Response) => {
+  const clusterNumber = req.user!.clusterNumber;
+  if (!clusterNumber) { res.status(403).json({ error: 'No cluster assigned' }); return; }
+
+  const visibility = CLUSTER_VISIBILITY[clusterNumber];
+  const branchIds = await getClusterBranchIds(clusterNumber);
+
+  const [vehicles, blockings] = await Promise.all([
+    visibility
+      ? prisma.vehicle.findMany({ where: { visibility, status: { not: 'DELIVERED' } }, select: { model: true, status: true, stockStatus: true } })
+      : Promise.resolve([]),
+    branchIds.length
+      ? prisma.blockingRequest.findMany({
+          where: { branchId: { in: branchIds }, blockType: 'HARD', status: 'ACTIVE' },
+          select: { vehicle: { select: { model: true, stockStatus: true } } },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  type Row = { model: string; ctdms: number; bnd: number; mddp: number; total: number };
+  const bump = (m: Map<string, Row>, model: string, stockStatus: string | null) => {
+    const r = m.get(model) ?? { model, ctdms: 0, bnd: 0, mddp: 0, total: 0 };
+    if (stockStatus === 'CTDMS') r.ctdms++;
+    else if (stockStatus === 'BND') r.bnd++;
+    else if (stockStatus === 'MDDP') r.mddp++;
+    r.total++;
+    m.set(model, r);
+  };
+
+  const open = new Map<string, Row>();
+  const blocked = new Map<string, Row>();
+  let physical = 0, mddp = 0;
+  for (const v of vehicles) {
+    if (v.stockStatus === 'CTDMS' || v.stockStatus === 'BND') physical++;
+    else if (v.stockStatus === 'MDDP') mddp++;
+    if (v.status === 'OPEN') bump(open, v.model, v.stockStatus);
+  }
+  for (const b of blockings) bump(blocked, b.vehicle.model, b.vehicle.stockStatus);
+
+  const sorted = (m: Map<string, Row>) => [...m.values()].sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
+  res.json({
+    visibility: visibility ?? null,
+    kpi: { physical, mddp, total: vehicles.length },
+    openByModel: sorted(open),
+    blockingsByModel: sorted(blocked),
+  });
+});
+
+// Full cluster stock list — used as the "Stock" sheet in the blockings Excel download
+router.get('/cluster-stock', async (req: AuthRequest, res: Response) => {
+  const clusterNumber = req.user!.clusterNumber;
+  if (!clusterNumber) { res.status(403).json({ error: 'No cluster assigned' }); return; }
+  const visibility = CLUSTER_VISIBILITY[clusterNumber];
+  if (!visibility) { res.json([]); return; }
+
+  const vehicles = await prisma.vehicle.findMany({
+    where: { visibility, status: { not: 'DELIVERED' } },
+    orderBy: [{ model: 'asc' }, { suffix: 'asc' }, { colour: 'asc' }],
+    select: {
+      chassisNumber: true, chassisYear: true, model: true, suffix: true, colour: true,
+      stockStatus: true, status: true, stockyardLocation: true, stockyardLiveLocation: true, dateOfArrival: true,
+      blockings: { where: { status: 'ACTIVE' }, take: 1, select: { branch: { select: { name: true } }, user: { select: { fullName: true } }, customerName: true } },
+    },
+  });
+  res.json(vehicles);
+});
+
 // ── Finance Branch × Finance Status pivot ─────────────────────────────────────
 router.get('/finance-branch-status', async (req: AuthRequest, res: Response) => {
   const clusterNumber = req.user!.clusterNumber;
