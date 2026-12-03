@@ -5,7 +5,6 @@ import DatabaseModal from '../components/DatabaseModal';
 
 const nav = [
   { to: '/cluster', icon: 'bar_chart', label: 'Dashboard', end: true },
-  { to: '/cluster/availability', icon: 'analytics', label: 'Availability' },
 ];
 
 export default function ClusterManagerShell() {
