@@ -87,7 +87,7 @@ router.post('/soft', async (req: AuthRequest, res: Response) => {
 
   if (!branchId) { res.status(403).json({ error: 'No branch assigned to your account — contact admin' }); return; }
 
-  const scope = await visibilityFilter(req.user!.role, branchId);
+  const scope = await visibilityFilter(req.user!.role, branchId, req.user!.clusterNumber);
 
   // Atomic: find an OPEN vehicle and soft-block it in a single transaction
   try {
@@ -168,7 +168,7 @@ router.post('/soft', async (req: AuthRequest, res: Response) => {
 
 // GET /blocking/offer-vehicles — OPEN vehicles for offers page (frontend does incentive lookup)
 router.get('/offer-vehicles', async (req: AuthRequest, res: Response) => {
-  const scope = await visibilityFilter(req.user!.role, req.user!.branchId);
+  const scope = await visibilityFilter(req.user!.role, req.user!.branchId, req.user!.clusterNumber);
   const vehicles = await prisma.vehicle.findMany({
     where: { status: 'OPEN', hiddenFromHeatmap: false, ...scope },
     select: { model: true, suffix: true, colour: true, chassisNumber: true, assignmentDate: true, stockStatus: true, chassisYear: true },
@@ -189,7 +189,7 @@ router.post('/offer-soft', async (req: AuthRequest, res: Response) => {
   const branchId = req.user!.branchId;
   if (!branchId) { res.status(403).json({ error: 'No branch assigned' }); return; }
 
-  const scope = await visibilityFilter(req.user!.role, branchId);
+  const scope = await visibilityFilter(req.user!.role, branchId, req.user!.clusterNumber);
 
   try {
     const result = await prisma.$transaction(async (tx) => {

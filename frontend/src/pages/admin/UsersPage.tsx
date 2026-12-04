@@ -79,7 +79,7 @@ export default function UsersPage() {
                   <span className={`badge ${u.role === 'ADMIN' ? 'bg-primary/10 text-primary' : 'bg-surface-container-high text-on-surface-variant'}`}>{u.role}</span>
                 </td>
                 <td className="px-4 py-3 text-on-surface-variant text-xs">
-                  {u.role === 'CLUSTER_MANAGER'
+                  {u.role === 'CLUSTER_MANAGER' || u.role === 'SO'
                     ? (u.clusterNumber ? `Cluster ${u.clusterNumber}` : '—')
                     : (u.branch?.name ?? '—')}
                 </td>
@@ -133,7 +133,7 @@ export default function UsersPage() {
                   <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-sm">expand_more</span>
                 </div>
               </div>
-              {(['SALES_MANAGER', 'TEAM_LEADER', 'FINANCE_OFFICER', 'DELIVERY_INCHARGE', 'INSURANCE', 'ACCOUNTS_DEPT', 'SO'].includes(form.role)) && (
+              {(['SALES_MANAGER', 'TEAM_LEADER', 'FINANCE_OFFICER', 'DELIVERY_INCHARGE', 'INSURANCE', 'ACCOUNTS_DEPT'].includes(form.role)) && (
                 <div>
                   <label className="label">Branch</label>
                   <div className="relative">
@@ -145,7 +145,7 @@ export default function UsersPage() {
                   </div>
                 </div>
               )}
-              {form.role === 'CLUSTER_MANAGER' && (
+              {(form.role === 'CLUSTER_MANAGER' || form.role === 'SO') && (
                 <div>
                   <label className="label">Cluster Number</label>
                   <div className="relative">

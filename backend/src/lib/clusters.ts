@@ -15,11 +15,18 @@ export const BRANCH_VISIBILITY: Record<string, Visibility> = {
 
 /**
  * Prisma `where` fragment restricting vehicles to the user's cluster.
+ * Sales Officers carry the cluster on the user (clusterNumber 1-4); SM/TL derive it from their branch.
  *  - {}                         → role is not cluster-restricted
  *  - { visibility: 'COK' }      → SM/TL of a COK branch
  *  - { visibility: '__NONE__' } → SM/TL with no branch / an unmapped branch: matches nothing
  */
-export async function visibilityFilter(role: string, branchId: string | null | undefined): Promise<{ visibility?: string }> {
+export async function visibilityFilter(
+  role: string,
+  branchId: string | null | undefined,
+  clusterNumber?: number | null,
+): Promise<{ visibility?: string }> {
+  // Cluster 1/2/3/4 = COK/TVM/TCR/KTM (the order of VISIBILITY_VALUES)
+  if (role === 'SO') return { visibility: VISIBILITY_VALUES[(clusterNumber ?? 0) - 1] ?? '__NONE__' };
   if (role !== 'SALES_MANAGER' && role !== 'TEAM_LEADER') return {};
   if (!branchId) return { visibility: '__NONE__' };
   const branch = await prisma.branch.findUnique({ where: { id: branchId }, select: { branchCode: true } });

@@ -73,7 +73,7 @@ router.use(authenticate);
 router.get('/heatmap', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const year = req.query.year ? parseInt(req.query.year as string) : undefined;
-    const scope = await visibilityFilter(req.user!.role, req.user!.branchId);
+    const scope = await visibilityFilter(req.user!.role, req.user!.branchId, req.user!.clusterNumber);
     const data = await getHeatmap(year, scope);
     res.json(data);
   } catch (err) { next(err); }
@@ -96,7 +96,7 @@ router.get('/years', async (_req: AuthRequest, res: Response, next: NextFunction
 router.get('/open', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { model, suffix, colour, year } = req.query as Record<string, string>;
-    const where: Record<string, unknown> = { status: 'OPEN', hiddenFromHeatmap: false, ...(await visibilityFilter(req.user!.role, req.user!.branchId)) };
+    const where: Record<string, unknown> = { status: 'OPEN', hiddenFromHeatmap: false, ...(await visibilityFilter(req.user!.role, req.user!.branchId, req.user!.clusterNumber)) };
     if (model) where.model = model;
     if (suffix) where.suffix = suffix;
     if (colour) where.colour = colour;
