@@ -26,10 +26,13 @@ interface Blocking {
   paymentStatus: string | null;
   orderId: string | null;
   financierBank: string | null;
+  kittyUtilized: number | null;
   expectedBillingDate: string | null;
   expiryAt: string | null;
   fullPaymentAt: string | null;
   hardBlockAt: string | null;
+  deliveredAt: string | null;
+  updatedAt: string;
   vehicle: { model: string; suffix: string; colour: string; chassisYear: number; chassisNumber: string; stockStatus: string | null; stockyardLocation: string; stockyardLiveLocation: string };
   branch: { name: string };
   financeRecord: FinanceRecord | null;
@@ -70,7 +73,7 @@ export default function MyBlockingsPage() {
 
   // Edit details modal state
   const [editTarget, setEditTarget] = useState<Blocking | null>(null);
-  const [editForm, setEditForm] = useState({ customerName: '', orderId: '', expectedBillingDate: '', consultantName: '', teamLeaderName: '' });
+  const [editForm, setEditForm] = useState({ customerName: '', orderId: '', expectedBillingDate: '', consultantName: '', teamLeaderName: '', kittyUtilized: '' });
   const [savingEdit, setSavingEdit] = useState(false);
 
   // Release modal state
@@ -185,6 +188,7 @@ export default function MyBlockingsPage() {
         : '',
       consultantName: b.consultantName ?? '',
       teamLeaderName: b.teamLeaderName ?? '',
+      kittyUtilized: b.kittyUtilized?.toString() ?? '',
     });
   };
 
@@ -192,13 +196,16 @@ export default function MyBlockingsPage() {
     if (!editTarget) return;
     setSavingEdit(true);
     try {
-      const payload: Record<string, string> = {
+      const payload: Record<string, string | number | null> = {
         customerName: editForm.customerName.trim(),
         orderId: editForm.orderId.trim(),
         consultantName: editForm.consultantName.trim(),
         teamLeaderName: editForm.teamLeaderName.trim(),
         ...(editForm.expectedBillingDate
           ? { expectedBillingDate: new Date(editForm.expectedBillingDate).toISOString() }
+          : {}),
+        ...(authUser?.role !== 'TEAM_LEADER'
+          ? { kittyUtilized: editForm.kittyUtilized ? parseFloat(editForm.kittyUtilized) : null }
           : {}),
       };
       const { data } = await api.patch(`/blocking/${editTarget.id}/details`, payload);
@@ -218,6 +225,16 @@ export default function MyBlockingsPage() {
   const active = blockings.filter((b) => b.status === 'ACTIVE' && b.blockType === 'HARD');
   const expiring = active.filter((b) => b.expiryAt && differenceInDays(new Date(b.expiryAt), new Date()) <= 3);
   const history = blockings.filter((b) => b.status !== 'ACTIVE' || b.blockType === 'SOFT');
+
+  // Kitty Utilized MTD (IST month): active blockings blocked this month + vehicles delivered this month
+  const istMonth = (d: string | Date) => new Date(new Date(d).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 7);
+  const thisMonth = istMonth(new Date());
+  const kittyMtd = blockings.reduce((sum, b) => {
+    const date = b.status === 'DELIVERED' ? (b.deliveredAt ?? b.updatedAt) // stock-import deliveries have no deliveredAt
+      : b.status === 'ACTIVE' && b.blockType === 'HARD' ? b.hardBlockAt
+      : null;
+    return date && istMonth(date) === thisMonth ? sum + (b.kittyUtilized ?? 0) : sum;
+  }, 0);
 
   const applySearch = (list: Blocking[]) => {
     if (!search.trim()) return list;
@@ -267,6 +284,7 @@ export default function MyBlockingsPage() {
                   'Team Leader': b.teamLeaderName ?? '',
                   'Payment Mode': b.paymentMode ?? '',
                   'Payment Status': b.paymentStatus ?? '',
+                  'Kitty Utilized': b.kittyUtilized ?? '',
                   'Branch': b.branch.name,
                   'Blocked Date': b.hardBlockAt ? new Date(b.hardBlockAt).toLocaleDateString('en-GB') : '',
                   'Days Left': daysLeft,
@@ -310,6 +328,14 @@ export default function MyBlockingsPage() {
           </div>
         </div>
       </div>
+
+      {authUser?.role !== 'TEAM_LEADER' && (
+        <div className="bg-surface-container-low rounded-xl p-5 mb-6 max-w-sm" style={{ borderLeft: '3px solid #b8c3ff' }}>
+          <p className="text-[10px] font-label font-black uppercase tracking-widest text-on-surface-variant">Kitty Utilized MTD</p>
+          <p className="text-3xl font-headline font-bold tracking-tighter text-primary mt-1">₹{kittyMtd.toLocaleString('en-IN')}</p>
+          <p className="text-[10px] font-label text-zinc-500 mt-1">Blocked &amp; delivered this month</p>
+        </div>
+      )}
 
       {/* Search bar */}
       <div className="relative mb-4 max-w-sm">
@@ -538,6 +564,7 @@ export default function MyBlockingsPage() {
                 ['Payment', `${selected.paymentMode}${selected.financierBank ? ` — ${selected.financierBank}` : ''}`],
                 ['Payment Status', selected.paymentStatus],
                 ['Expected Billing', selected.expectedBillingDate ? new Date(selected.expectedBillingDate).toLocaleDateString() : '—'],
+                ['Kitty Utilized', selected.kittyUtilized != null ? `₹${selected.kittyUtilized.toLocaleString('en-IN')}` : '—'],
                 ['Status', selected.status],
               ].map(([k, v]) => (
                 <div key={String(k)} className="flex justify-between items-center py-1.5">
@@ -633,6 +660,20 @@ export default function MyBlockingsPage() {
                   placeholder="Team leader name"
                 />
               </div>
+              {authUser?.role !== 'TEAM_LEADER' && (
+                <div>
+                  <label className="label">Kitty Utilized (₹)</label>
+                  <input
+                    className="input"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={editForm.kittyUtilized}
+                    onChange={(e) => setEditForm((f) => ({ ...f, kittyUtilized: e.target.value }))}
+                    placeholder="Amount (optional)"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="p-6 pt-0 flex gap-3">

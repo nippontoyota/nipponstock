@@ -194,6 +194,7 @@ model BlockingRequest {
   fullPaymentAt       DateTime?
   expectedBillingDate DateTime?
   amountReceived      Float?
+  kittyUtilized       Float?
   receiptUrl          String?
   softBlockAt         DateTime       @default(now())
   hardBlockAt         DateTime?

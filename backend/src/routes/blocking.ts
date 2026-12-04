@@ -286,6 +286,7 @@ router.post('/hard', async (req: AuthRequest, res: Response) => {
     teamLeaderName: z.string().optional(),
     paymentMode: z.enum(['CASH', 'FINANCE']),
     amountReceived: z.number().optional(),
+    kittyUtilized: z.number().nonnegative().optional(),
     financierBank: z.string().optional(),
     paymentStatus: paymentStatusEnum,
     expectedBillingDate: z.string().datetime().optional(),
@@ -481,6 +482,7 @@ router.patch('/:id/details', async (req: AuthRequest, res: Response) => {
     expectedBillingDate: z.string().datetime().nullable().optional(),
     consultantName: z.string().optional(),
     teamLeaderName: z.string().optional(),
+    kittyUtilized: z.number().nonnegative().nullable().optional(),
   });
   const parsed = Schema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
@@ -514,7 +516,13 @@ router.patch('/:id/details', async (req: AuthRequest, res: Response) => {
     }
   }
 
+  // Kitty is a financial field — Team Leaders cannot set it
+  if (parsed.data.kittyUtilized !== undefined && req.user!.role === 'TEAM_LEADER') {
+    res.status(403).json({ error: 'Only Sales Managers can update Kitty Utilized' }); return;
+  }
+
   const data: Record<string, unknown> = {};
+  if (parsed.data.kittyUtilized !== undefined) data.kittyUtilized = parsed.data.kittyUtilized;
   if (parsed.data.customerName !== undefined) data.customerName = parsed.data.customerName;
   if (parsed.data.orderId !== undefined) data.orderId = parsed.data.orderId;
   if (parsed.data.expectedBillingDate !== undefined) {
@@ -530,7 +538,7 @@ router.patch('/:id/details', async (req: AuthRequest, res: Response) => {
     entityId: req.params.id,
     action: 'DETAILS_UPDATED',
     performedById: req.user!.userId,
-    previousValue: { customerName: existing.customerName, orderId: existing.orderId, expectedBillingDate: existing.expectedBillingDate },
+    previousValue: { customerName: existing.customerName, orderId: existing.orderId, expectedBillingDate: existing.expectedBillingDate, kittyUtilized: existing.kittyUtilized },
     newValue: data,
   });
 

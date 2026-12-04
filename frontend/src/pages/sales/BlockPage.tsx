@@ -59,6 +59,7 @@ export default function BlockPage() {
     teamLeaderName: '',
     paymentMode: 'CASH' as 'CASH' | 'FINANCE',
     amountReceived: '',
+    kittyUtilized: '',
     financeType: '' as '' | 'IN_HOUSE' | 'OUTHOUSE',
     financierBank: '',
     paymentStatus: 'Only Booking Received',
@@ -131,6 +132,7 @@ export default function BlockPage() {
       financierBank: form.paymentMode === 'FINANCE'
         ? (form.financeType === 'IN_HOUSE' ? 'In-House' : form.financierBank)
         : undefined,
+      kittyUtilized: form.kittyUtilized ? parseFloat(form.kittyUtilized) : undefined,
       paymentStatus: form.paymentStatus,
       expectedBillingDate: form.expectedBillingDate ? new Date(form.expectedBillingDate).toISOString() : undefined,
     };
@@ -466,6 +468,10 @@ export default function BlockPage() {
                         </>
                       )}
 
+                      <div className="space-y-2">
+                        <label className="label">Kitty Utilized (₹) <span className="text-zinc-600 normal-case font-normal">(optional)</span></label>
+                        <input className="input" type="number" min="0" step="any" placeholder="Enter amount" value={form.kittyUtilized} onChange={(e) => setForm((f) => ({ ...f, kittyUtilized: e.target.value }))} />
+                      </div>
                       <div className="space-y-2">
                         <label className="label">Payment Status *</label>
                         <div className="relative">

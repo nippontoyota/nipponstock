@@ -1,0 +1,1 @@
+ALTER TABLE "BlockingRequest" ADD COLUMN IF NOT EXISTS "kittyUtilized" DOUBLE PRECISION;

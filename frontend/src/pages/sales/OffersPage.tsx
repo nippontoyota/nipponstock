@@ -80,7 +80,7 @@ export default function OffersPage() {
   const [form, setForm] = useState({
     orderId: '', customerName: '', consultantName: '', teamLeaderName: '',
     paymentMode: 'CASH' as 'CASH' | 'FINANCE',
-    amountReceived: '', financeType: '' as '' | 'IN_HOUSE' | 'OUTHOUSE',
+    amountReceived: '', kittyUtilized: '', financeType: '' as '' | 'IN_HOUSE' | 'OUTHOUSE',
     financierBank: '', paymentStatus: 'Only Booking Received', expectedBillingDate: '',
   });
 
@@ -176,6 +176,7 @@ export default function OffersPage() {
       paymentMode: form.paymentMode,
       amountReceived: form.paymentMode === 'CASH' && form.amountReceived ? parseFloat(form.amountReceived) : undefined,
       financierBank: form.paymentMode === 'FINANCE' ? (form.financeType === 'IN_HOUSE' ? 'In-House' : form.financierBank) : undefined,
+      kittyUtilized: form.kittyUtilized ? parseFloat(form.kittyUtilized) : undefined,
       paymentStatus: form.paymentStatus,
       expectedBillingDate: form.expectedBillingDate ? new Date(form.expectedBillingDate).toISOString() : undefined,
     };
@@ -274,6 +275,10 @@ export default function OffersPage() {
                   )}
                 </div>
               )}
+              <div>
+                <label className="label">Kitty Utilized (₹) (optional)</label>
+                <input className="input" type="number" min="0" step="any" placeholder="Amount" value={form.kittyUtilized} onChange={(e) => setForm((f) => ({ ...f, kittyUtilized: e.target.value }))} />
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Payment Status *</label>
