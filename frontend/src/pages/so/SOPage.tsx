@@ -95,9 +95,8 @@ export default function SOPage() {
     ? cells.find((c) => c.model === selModel && c.suffix === selSuffix && c.colour === selColour) ?? null
     : null;
 
-  // Incentives from open vehicles
+  // Offers from open vehicles
   const incentives = openVehicles.map((v) => getVehicleIncentive(v.chassisNumber)).filter(Boolean);
-  const teamIncentiveValues = [...new Set(incentives.map((i) => i!.teamIncentive))];
   const customerSchemeValues = [...new Set(incentives.map((i) => i!.customerScheme))];
   const hasIncentiveData = incentives.length > 0;
 
@@ -109,7 +108,7 @@ export default function SOPage() {
           Stock Availability
         </h2>
         <p className="text-on-surface-variant font-body text-sm tracking-tight">
-          Select a vehicle configuration to check live availability and your SO incentive.
+          Select a vehicle configuration to check live availability and the customer offer.
         </p>
       </section>
 
@@ -263,28 +262,19 @@ export default function SOPage() {
             )}
           </div>
 
-          {/* Incentive */}
+          {/* Offer */}
           <div className="bg-surface-container-low rounded-xl p-6 border border-zinc-800/40">
-            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-4">Incentive Details</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-4">Offer Details</p>
 
             {incentiveLoading ? (
               <div className="flex items-center gap-3 text-zinc-500">
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary" />
-                <span className="text-sm font-label">Loading incentive data…</span>
+                <span className="text-sm font-label">Loading offer…</span>
               </div>
             ) : hasIncentiveData ? (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-surface-container rounded-xl p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-1">Customer Scheme</p>
-                  <p className="text-2xl font-headline font-bold text-on-surface">₹{customerSchemeValues.join(' / ')}</p>
-                </div>
-                <div className="bg-primary/10 border border-primary/30 rounded-xl p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Team Incentive</p>
-                  <p className="text-3xl font-headline font-black text-primary">₹{teamIncentiveValues.join(' / ')}</p>
-                  {teamIncentiveValues.length > 1 && (
-                    <p className="text-[10px] text-zinc-500 mt-1 font-label">varies by unit</p>
-                  )}
-                </div>
+              <div className="bg-surface-container rounded-xl p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-1">Customer Scheme</p>
+                <p className="text-2xl font-headline font-bold text-on-surface">₹{customerSchemeValues.join(' / ')}</p>
               </div>
             ) : (
               <div className="flex items-center gap-3 text-zinc-500">
