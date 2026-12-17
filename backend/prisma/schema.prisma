@@ -186,6 +186,7 @@ model BlockingRequest {
   blockType           BlockType      @default(SOFT)
   orderId             String?
   customerName        String?
+  customerPhone       String?
   consultantName      String?
   teamLeaderName      String?
   paymentMode         PaymentMode?

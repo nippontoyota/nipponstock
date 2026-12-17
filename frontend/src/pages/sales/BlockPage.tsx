@@ -55,6 +55,7 @@ export default function BlockPage() {
   const [form, setForm] = useState({
     orderId: '',
     customerName: '',
+    customerPhone: '',
     consultantName: '',
     teamLeaderName: '',
     paymentMode: 'CASH' as 'CASH' | 'FINANCE',
@@ -122,6 +123,7 @@ export default function BlockPage() {
       chassisYear: yom ? parseInt(yom) : THIS_YEAR,
       orderId: form.orderId,
       customerName: form.customerName,
+      customerPhone: form.customerPhone,
       consultantName: form.consultantName,
       teamLeaderName: form.teamLeaderName || undefined,
     };
@@ -149,9 +151,10 @@ export default function BlockPage() {
   };
 
   const isFormValid = isTL
-    ? /^\d{7}$/.test(form.orderId) && !!form.customerName && !!form.consultantName
+    ? /^\d{7}$/.test(form.orderId) && !!form.customerName && /^\d{10}$/.test(form.customerPhone) && !!form.consultantName
     : /^\d{7}$/.test(form.orderId) &&
       !!form.customerName &&
+      /^\d{10}$/.test(form.customerPhone) &&
       !!form.consultantName &&
       !!form.paymentStatus &&
       (form.paymentMode === 'CASH'
@@ -368,6 +371,10 @@ export default function BlockPage() {
                     <div className="space-y-2">
                       <label className="label">Customer Name *</label>
                       <input className="input" placeholder="Enter full legal name" value={form.customerName} onChange={(e) => setForm((f) => ({ ...f, customerName: e.target.value }))} required />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="label">Customer Phone No. *</label>
+                      <input className="input" type="tel" inputMode="numeric" placeholder="10-digit mobile number" value={form.customerPhone} onChange={(e) => setForm((f) => ({ ...f, customerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} required />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

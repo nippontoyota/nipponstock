@@ -14,7 +14,7 @@ interface FemDetail {
 interface FemResult { total: number; successful: number; failed: number; details: FemDetail[]; }
 
 interface Blocking {
-  id: string; blockType: string; status: string; customerName: string | null; consultantName: string | null;
+  id: string; blockType: string; status: string; customerName: string | null; customerPhone: string | null; consultantName: string | null;
   paymentMode: string | null; paymentStatus: string | null; orderId: string | null; financierBank: string | null;
   expectedBillingDate: string | null; expiryAt: string | null; fullPaymentAt: string | null; hardBlockAt: string | null; adminNotes: string | null;
   vehicle: { model: string; suffix: string; colour: string; chassisYear: number; chassisNumber: string; stockStatus: string | null };
@@ -152,6 +152,7 @@ export default function AllBlockingsPage() {
         Status: b.status,
         'Order ID': b.orderId ?? '',
         Customer: b.customerName ?? '',
+        'Customer Phone': b.customerPhone ?? '',
         Consultant: b.consultantName ?? '',
         'Payment Mode': b.paymentMode ?? '',
         'Payment Status': b.paymentStatus ?? '',

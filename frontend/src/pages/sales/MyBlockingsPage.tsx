@@ -20,6 +20,7 @@ interface Blocking {
   blockType: string;
   status: string;
   customerName: string | null;
+  customerPhone: string | null;
   consultantName: string | null;
   teamLeaderName: string | null;
   paymentMode: string | null;
@@ -271,6 +272,7 @@ export default function MyBlockingsPage() {
                 const daysLeft = b.expiryAt ? Math.max(0, Math.floor(differenceInHours(new Date(b.expiryAt), new Date()) / 24)) : '';
                 return {
                   'Customer': b.customerName ?? '',
+                  'Customer Phone': b.customerPhone ?? '',
                   'Chassis Year': b.vehicle.chassisYear,
                   'Model': b.vehicle.model,
                   'Suffix': b.vehicle.suffix,
@@ -559,6 +561,7 @@ export default function MyBlockingsPage() {
                 ['Stockyard Location', selected.vehicle.stockyardLocation || '—'],
                 ['Live Location', selected.vehicle.stockyardLiveLocation || '—'],
                 ['Customer', selected.customerName],
+                ['Customer Phone', selected.customerPhone],
                 ['Consultant', selected.consultantName],
                 ['Order ID', selected.orderId],
                 ['Payment', `${selected.paymentMode}${selected.financierBank ? ` — ${selected.financierBank}` : ''}`],

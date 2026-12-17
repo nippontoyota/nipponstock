@@ -39,6 +39,7 @@ const PAYMENT_STATUSES = [
   'Ready for Disbursement',
 ] as const;
 const paymentStatusEnum = z.enum(PAYMENT_STATUSES);
+const customerPhoneSchema = z.string().regex(/^\d{10}$/, 'Customer phone number must be exactly 10 digits');
 
 // Expiry = 11:00 PM IST on the Nth day from today (IST date)
 function hardBlockExpiry(days: number): Date {
@@ -273,6 +274,7 @@ router.post('/hard', async (req: AuthRequest, res: Response) => {
     chassisYear: z.number().int(),
     orderId: z.string().min(1),
     customerName: z.string().min(1),
+    customerPhone: customerPhoneSchema,
     consultantName: z.string().min(1),
     teamLeaderName: z.string().optional(),
     // Team Leaders pick a payment status but can never mark full payment
@@ -284,6 +286,7 @@ router.post('/hard', async (req: AuthRequest, res: Response) => {
     chassisYear: z.number().int(),
     orderId: z.string().min(1),
     customerName: z.string().min(1),
+    customerPhone: customerPhoneSchema,
     consultantName: z.string().min(1),
     teamLeaderName: z.string().optional(),
     paymentMode: z.enum(['CASH', 'FINANCE']),
