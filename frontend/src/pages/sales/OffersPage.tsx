@@ -171,7 +171,7 @@ export default function OffersPage() {
     e.preventDefault();
     if (!/^\d{7}$/.test(form.orderId)) { setOrderIdError('Order ID must be exactly 7 digits'); toast.error('Order ID must be exactly 7 digits'); return; }
     setSubmitting(true);
-    const base = { blockingId, chassisYear: THIS_YEAR, orderId: form.orderId, customerName: form.customerName, customerPhone: form.customerPhone, consultantName: form.consultantName, teamLeaderName: form.teamLeaderName || undefined };
+    const base = { blockingId, chassisYear: THIS_YEAR, orderId: form.orderId, customerName: form.customerName, customerPhone: form.customerPhone || undefined, consultantName: form.consultantName, teamLeaderName: form.teamLeaderName || undefined };
     const fin = isTL ? { paymentStatus: form.paymentStatus } : {
       paymentMode: form.paymentMode,
       amountReceived: form.paymentMode === 'CASH' && form.amountReceived ? parseFloat(form.amountReceived) : undefined,
@@ -192,8 +192,8 @@ export default function OffersPage() {
   };
 
   const isFormValid = isTL
-    ? /^\d{7}$/.test(form.orderId) && !!form.customerName && /^\d{10}$/.test(form.customerPhone) && !!form.consultantName
-    : /^\d{7}$/.test(form.orderId) && !!form.customerName && /^\d{10}$/.test(form.customerPhone) && !!form.consultantName && !!form.paymentStatus &&
+    ? /^\d{7}$/.test(form.orderId) && !!form.customerName && /^(\d{10})?$/.test(form.customerPhone) && !!form.consultantName
+    : /^\d{7}$/.test(form.orderId) && !!form.customerName && /^(\d{10})?$/.test(form.customerPhone) && !!form.consultantName && !!form.paymentStatus &&
       (form.paymentMode === 'CASH' ? !!form.amountReceived : form.financeType !== '' && !!form.financierBank);
 
   const Breadcrumb = () => (
@@ -231,8 +231,8 @@ export default function OffersPage() {
               <input className="input" placeholder="Customer Name" value={form.customerName} onChange={(e) => setForm((f) => ({ ...f, customerName: e.target.value }))} />
             </div>
             <div>
-              <label className="label">Customer Phone No. *</label>
-              <input className="input" type="tel" inputMode="numeric" placeholder="10-digit mobile number" value={form.customerPhone}
+              <label className="label">Customer Phone No.</label>
+              <input className="input" type="tel" inputMode="numeric" placeholder="10-digit mobile number (optional)" value={form.customerPhone}
                 onChange={(e) => setForm((f) => ({ ...f, customerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} />
             </div>
             <div>
