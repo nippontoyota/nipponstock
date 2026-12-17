@@ -13,6 +13,9 @@ export const BRANCH_VISIBILITY: Record<string, Visibility> = {
   KT01A: 'KTM', KT01B: 'KTM', PH01A: 'KTM', TL01A: 'KTM',
 };
 
+// Temporary switch: false = everyone sees and blocks all stock. Set to true to restore cluster-wise visibility.
+const CLUSTER_VISIBILITY_ENABLED: boolean = false;
+
 /**
  * Prisma `where` fragment restricting vehicles to the user's cluster.
  * Sales Officers carry the cluster on the user (clusterNumber 1-4); SM/TL derive it from their branch.
@@ -25,6 +28,7 @@ export async function visibilityFilter(
   branchId: string | null | undefined,
   clusterNumber?: number | null,
 ): Promise<{ visibility?: string }> {
+  if (!CLUSTER_VISIBILITY_ENABLED) return {};
   // Cluster 1/2/3/4 = COK/TVM/TCR/KTM (the order of VISIBILITY_VALUES)
   if (role === 'SO') return { visibility: VISIBILITY_VALUES[(clusterNumber ?? 0) - 1] ?? '__NONE__' };
   if (role !== 'SALES_MANAGER' && role !== 'TEAM_LEADER') return {};
