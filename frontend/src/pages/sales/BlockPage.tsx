@@ -126,7 +126,7 @@ export default function BlockPage() {
       teamLeaderName: form.teamLeaderName || undefined,
     };
 
-    const financialPayload = isTL ? {} : {
+    const financialPayload = isTL ? { paymentStatus: form.paymentStatus } : {
       paymentMode: form.paymentMode,
       amountReceived: form.paymentMode === 'CASH' && form.amountReceived ? parseFloat(form.amountReceived) : undefined,
       financierBank: form.paymentMode === 'FINANCE'
@@ -384,6 +384,18 @@ export default function BlockPage() {
                   {/* Team Leader submit button (inline, no financial section) */}
                   {isTL && (
                     <div className="pt-4 space-y-4">
+                      <div className="space-y-2">
+                        <label className="label">Payment Status *</label>
+                        <div className="relative">
+                          <select className="input appearance-none pr-10" value={form.paymentStatus} onChange={(e) => setForm((f) => ({ ...f, paymentStatus: e.target.value }))}>
+                            <option value="Down Payment Received">Down Payment Received</option>
+                            <option value="Only Booking Received">Only Booking Received</option>
+                            <option value="Part Payment Received">Part Payment Received</option>
+                            <option value="Ready for Disbursement">Ready for Disbursement</option>
+                          </select>
+                          <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-outline">expand_more</span>
+                        </div>
+                      </div>
                       <button
                         type="submit"
                         disabled={!isFormValid || submitting}

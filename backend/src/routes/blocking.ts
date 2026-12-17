@@ -275,6 +275,8 @@ router.post('/hard', async (req: AuthRequest, res: Response) => {
     customerName: z.string().min(1),
     consultantName: z.string().min(1),
     teamLeaderName: z.string().optional(),
+    // Team Leaders pick a payment status but can never mark full payment
+    paymentStatus: paymentStatusEnum.exclude(['Full Payment Received']).optional(),
   });
 
   const SMSchema = z.object({
@@ -328,7 +330,7 @@ router.post('/hard', async (req: AuthRequest, res: Response) => {
   const days = await getBlockingDays(existing.vehicle.model, existing.vehicle.stockStatus);
   const defaultExpiry = hardBlockExpiry(days);
 
-  // Team Leaders have no paymentStatus, so no full-payment logic
+  // Full-payment logic only ever applies to Sales Managers (TL schema excludes that status)
   const paymentStatus = (formData as { paymentStatus?: string }).paymentStatus;
   const fpFields = paymentStatus ? fullPaymentFields(paymentStatus) : {};
   const expiryAt = (fpFields as { expiryAt?: Date | null }).expiryAt !== undefined

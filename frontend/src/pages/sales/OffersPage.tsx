@@ -172,7 +172,7 @@ export default function OffersPage() {
     if (!/^\d{7}$/.test(form.orderId)) { setOrderIdError('Order ID must be exactly 7 digits'); toast.error('Order ID must be exactly 7 digits'); return; }
     setSubmitting(true);
     const base = { blockingId, chassisYear: THIS_YEAR, orderId: form.orderId, customerName: form.customerName, consultantName: form.consultantName, teamLeaderName: form.teamLeaderName || undefined };
-    const fin = isTL ? {} : {
+    const fin = isTL ? { paymentStatus: form.paymentStatus } : {
       paymentMode: form.paymentMode,
       amountReceived: form.paymentMode === 'CASH' && form.amountReceived ? parseFloat(form.amountReceived) : undefined,
       financierBank: form.paymentMode === 'FINANCE' ? (form.financeType === 'IN_HOUSE' ? 'In-House' : form.financierBank) : undefined,
@@ -239,6 +239,14 @@ export default function OffersPage() {
               <input className="input" placeholder="Optional" value={form.teamLeaderName} onChange={(e) => setForm((f) => ({ ...f, teamLeaderName: e.target.value }))} />
             </div>
           </div>
+          {isTL && (
+            <div>
+              <label className="label">Payment Status *</label>
+              <select className="input" value={form.paymentStatus} onChange={(e) => setForm((f) => ({ ...f, paymentStatus: e.target.value }))}>
+                {PAYMENT_STATUSES.filter((s) => s !== 'Full Payment Received').map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </div>
+          )}
           {!isTL && (
             <>
               <div>
